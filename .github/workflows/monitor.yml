@@ -1,0 +1,60 @@
+name: Monitor BB+3sigma Pullback
+
+on:
+  schedule:
+    - cron: "*/15 0-5 * * 1-5"
+    - cron: "0,15,30 6 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "実行モード"
+        type: choice
+        default: dry-run
+        options:
+          - dry-run
+          - force
+          - test-notify
+          - normal
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Restore state
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: monitor-state-${{ github.run_id }}
+          restore-keys: monitor-state-
+      - name: Run monitor
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+          MODE: ${{ github.event.inputs.mode || 'normal' }}
+        run: |
+          case "$MODE" in
+            dry-run)     python monitor.py --force --dry-run ;;
+            force)       python monitor.py --force ;;
+            test-notify) python monitor.py --test-notify ;;
+            *)           python monitor.py ;;
+          esac
+      - name: Save state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: monitor-state-${{ github.run_id }}-${{ github.run_attempt }}
