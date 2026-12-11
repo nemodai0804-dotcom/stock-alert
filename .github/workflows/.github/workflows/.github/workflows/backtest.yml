@@ -1,0 +1,42 @@
+name: Backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      years:
+        description: "何年分さかのぼって調べるか"
+        default: "3"
+      entry:
+        description: "買うタイミング（both=両方）"
+        type: choice
+        default: both
+        options: [both, close, next_open]
+      vol_mult:
+        description: "出来高の倍率"
+        default: "2.0"
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run backtest
+        run: |
+          mkdir -p results
+          python backtest.py --years "${{ inputs.years }}" --entry "${{ inputs.entry }}" --vol-mult "${{ inputs.vol_mult }}" | tee results/console.txt
+          { echo '```'; cat results/console.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backtest-results
+          path: |
+            results/*.csv
+            results/console.txt
