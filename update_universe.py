@@ -30,7 +30,7 @@ logger = logging.getLogger("bb3sigma")
 
 # ===================== 設定 =====================
 JPX_PAGE_URL = "https://www.jpx.co.jp/markets/statistics-equities/misc/01.html"
-JPX_XLS_URL = "https://www.jpx.co.jp/markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xls"
+JPX_XLS_URL = "https://www.jpx.co.jp/markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xlsx"
 MARKET_FILTER = "プライム（内国株式）"
 MIN_MARKET_CAP = 100_000_000_000   # 1,000億円
 MCAP_BATCH_SIZE = 40               # 時価総額取得のバッチサイズ
